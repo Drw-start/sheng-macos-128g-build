@@ -35,7 +35,7 @@ on:
         default: ""
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: macos-lab-${{ github.ref }}-${{ inputs.export_build_inputs && 'inputs' || 'images' }}-${{ inputs.page_size }}
@@ -314,12 +314,39 @@ jobs:
           if [ "$BUILD_ROOT_STORAGE" = true ] && [ -f "$WORK_DIR/userdata/userdata-root.img" ]; then
             cp "$WORK_DIR/userdata/userdata-root.json" artifacts/
             zstd -T0 -3 --sparse "$WORK_DIR/userdata/userdata-root.img" -o artifacts/userdata-root.img.zst
+            rm -f "$WORK_DIR/userdata/userdata-root.img"
           fi
+          ls -la artifacts
+          df -h .
+
+      - name: Publish artifacts to GitHub Release
+        if: inputs.root_storage
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          TAG="sheng-macos-27.3-8g128-${GITHUB_RUN_ID}"
+          echo "Publishing release $TAG"
+          gh release create "$TAG" --repo "$GH_REPO" --title "sheng macOS 27.3 8GB+128GB build ${GITHUB_RUN_ID}" --notes "Automated build artifacts for Xiaomi Pad 6S Pro 8GB+128GB (data_gib=80). Split parts: concatenate in order before decompressing userdata-root.img.zst." --prerelease
+          split -b 1800m artifacts/userdata-root.img.zst artifacts/userdata-root.img.zst.part-
+          rm -f artifacts/userdata-root.img.zst
+          ls -lh artifacts
+          df -h .
+          gh release upload "$TAG" artifacts/* --repo "$GH_REPO" --clobber
+          gh release view "$TAG" --repo "$GH_REPO" --json assets --jq '.assets[] | "\(.name) \(.size)"'
 
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
-          name: sheng-macos-27-${{ inputs.page_size }}
-          path: artifacts/
+          name: sheng-macos-27-${{ inputs.page_size }}-small
+          path: |
+            artifacts/boot*.img
+            artifacts/payload.img
+            artifacts/kernel.macho
+            artifacts/package.manifest.json
+            artifacts/data.dbr
+            artifacts/userdata-root.json
           compression-level: 0
           retention-days: 1
 
