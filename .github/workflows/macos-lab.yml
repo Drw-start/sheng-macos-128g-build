@@ -51,7 +51,9 @@ jobs:
 
   images:
     if: ${{ !inputs.export_build_inputs }}
-    runs-on: macos-26
+    # Standard Intel image; the build cross-compiles all arm64/arm64e guests.
+    # GitHub's arm64 macos-26 pool repeatedly failed runner acquisition in this session.
+    runs-on: macos-26-intel
     timeout-minutes: 360
     env:
       UNIXNU_IPSW_JOBS: 16
