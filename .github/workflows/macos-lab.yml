@@ -326,9 +326,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          TAG="sheng-macos-27.3-8g128-${GITHUB_RUN_ID}"
+          TAG="sheng-macos-27.3-v1.1.0-8g128-${GITHUB_RUN_ID}"
           echo "Publishing release $TAG"
-          gh release create "$TAG" --repo "$GH_REPO" --title "sheng macOS 27.3 8GB+128GB build ${GITHUB_RUN_ID}" --notes "Automated build artifacts for Xiaomi Pad 6S Pro 8GB+128GB (data_gib=80). Split parts: concatenate in order before decompressing userdata-root.img.zst." --prerelease
+          gh release create "$TAG" --repo "$GH_REPO" --title "sheng macOS 27.3 v1.1.0 8GB+128GB build ${GITHUB_RUN_ID}" --notes "Built from official UniXNU-sheng v1.1.0 with data_gib=80 for Xiaomi Pad 6S Pro 8GB+128GB. Split parts: concatenate in order before decompressing userdata-root.img.zst." --prerelease
           split -b 1800m artifacts/userdata-root.img.zst artifacts/userdata-root.img.zst.part-
           rm -f artifacts/userdata-root.img.zst
           ls -lh artifacts
